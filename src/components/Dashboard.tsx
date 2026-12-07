@@ -1,13 +1,22 @@
 "use client";
 
+/**
+ * Layout: header → site picker → tabs.
+ *   Today   — verdict, what to do, 24 h timeline, AI copilot   (the answer)
+ *   Charts  — KPIs, hourly schedule, yield / humidity / dust    (the details)
+ *   Impact  — Protect · Threat · Evidence + monthly impact      (for judges & buyers)
+ *   Compare — inland vs coastal
+ *   Alerts  — WhatsApp / SMS / email sign-up
+ */
 import { useMemo, useState } from "react";
 import { DEFAULT_SITE } from "@/lib/locations";
 import { DEFAULT_AWG } from "@/lib/config/awg";
-import { severityKey } from "@/lib/i18n";
-import { num } from "@/lib/format";
 import { DEFAULT_ASSUMPTIONS, DEFAULT_INPUTS, computeImpact, type ImpactAssumptions, type ImpactInputs } from "@/lib/impact";
+import type { DictKey } from "@/lib/i18n";
+import AlertSignup from "./AlertSignup";
 import CompareView from "./CompareView";
 import CopilotPanel from "./CopilotPanel";
+import DayTimeline from "./DayTimeline";
 import { DustChart, HumidityChart, YieldChart } from "./ForecastCharts";
 import ImpactPanel from "./ImpactPanel";
 import KpiCards from "./KpiCards";
@@ -16,18 +25,26 @@ import PrintReport from "./PrintReport";
 import ProtectStrip from "./ProtectStrip";
 import ScheduleStrip from "./ScheduleStrip";
 import SiteSelector from "./SiteSelector";
-import { Skeleton, SourceBadge, useSiteName } from "./ui";
+import TodayCard from "./TodayCard";
+import { Skeleton, useSiteName } from "./ui";
 import { useForecast, type ForecastQuery } from "./useForecast";
 
-type Tab = "site" | "compare";
+type Tab = "today" | "charts" | "impact" | "compare" | "alerts";
+const TABS: { id: Tab; key: DictKey; icon: string }[] = [
+  { id: "today", key: "tabToday", icon: "☀️" },
+  { id: "charts", key: "tabCharts", icon: "📈" },
+  { id: "impact", key: "tabImpact", icon: "🌍" },
+  { id: "compare", key: "tabCompare", icon: "⚖️" },
+  { id: "alerts", key: "tabAlerts", icon: "🔔" },
+];
 
 export default function Dashboard() {
   const { t, lang, setLang } = useLang();
   const siteName = useSiteName();
   const [query, setQuery] = useState<ForecastQuery>({ site: DEFAULT_SITE.id });
-  const [tab, setTab] = useState<Tab>("site");
+  const [tab, setTab] = useState<Tab>("today");
+  const [showWhy, setShowWhy] = useState(false);
   const { data, error, loading } = useForecast(query);
-  const dust = data?.analysis.dust;
   const [inputs, setInputs] = useState<ImpactInputs>(DEFAULT_INPUTS);
   const [assumptions, setAssumptions] = useState<ImpactAssumptions>(DEFAULT_ASSUMPTIONS);
   const impact = useMemo(
@@ -35,123 +52,156 @@ export default function Dashboard() {
     [data, inputs, assumptions],
   );
 
+  const go = (next: Tab) => {
+    setTab(next);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const usesSite = tab === "today" || tab === "charts" || tab === "impact";
+
   return (
     <>
-    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:py-8 print:hidden">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 print:hidden">
+        {/* Header */}
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Logo />
-            <h1 className="text-2xl font-semibold tracking-tight text-white">
-              Nafah AI <span className="font-arabic text-water-300">نفح</span>
-            </h1>
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                Nafah AI <span className="font-arabic text-water-300">نفح</span>
+              </h1>
+              <p className="text-xs text-slate-400 sm:text-sm">{t("appTagline", { liters: DEFAULT_AWG.ratedLitersPerDay })}</p>
+            </div>
           </div>
-          <p className="mt-1 text-sm text-slate-400">{t("appTagline", { liters: DEFAULT_AWG.ratedLitersPerDay })}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-sand-500/40 px-3 py-1 text-xs text-sand-300">{t("trackBadge")}</span>
-          <nav className="flex rounded-lg border border-night-600 p-0.5" aria-label="View">
-            {(["site", "compare"] as Tab[]).map((v) => (
+          <div className="flex items-center gap-2">
+            <span className="hidden rounded-full border border-sand-500/40 px-3 py-1 text-xs text-sand-300 md:inline">{t("trackBadge")}</span>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setLang(lang === "en" ? "ar" : "en")}
+              lang={lang === "en" ? "ar" : "en"}
+              aria-label={lang === "en" ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}
+            >
+              {t("langToggle")}
+            </button>
+          </div>
+        </header>
+
+        {/* Tabs */}
+        <nav
+          aria-label="Sections"
+          className="sticky top-0 z-20 -mx-4 mt-5 overflow-x-auto border-b border-night-700 bg-night-950/85 px-4 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-1.5 sm:py-1.5"
+        >
+          <div className="flex min-w-max gap-1">
+            {TABS.map((x) => (
               <button
-                key={v}
+                key={x.id}
                 type="button"
-                onClick={() => setTab(v)}
-                className={`rounded-md px-3 py-1 text-sm ${tab === v ? "bg-water-600/30 text-white" : "text-slate-400 hover:text-white"}`}
+                onClick={() => go(x.id)}
+                aria-current={tab === x.id ? "page" : undefined}
+                className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
+                  tab === x.id ? "bg-water-500/20 text-white" : "text-slate-400 hover:bg-night-800 hover:text-white"
+                }`}
               >
-                {v === "site" ? t("tabSite") : t("tabCompare")}
+                <span aria-hidden>{x.icon}</span>
+                {t(x.key)}
               </button>
             ))}
-          </nav>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => setLang(lang === "en" ? "ar" : "en")}
-            lang={lang === "en" ? "ar" : "en"}
-            aria-label={lang === "en" ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}
-          >
-            {t("langToggle")}
-          </button>
-        </div>
-      </header>
-
-      <ProtectStrip data={tab === "site" ? data : null} />
-
-      {tab === "compare" ? (
-        <CompareView />
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <SiteSelector value={query} onChange={setQuery} />
-            {data && <SourceBadge data={data} />}
           </div>
+        </nav>
 
-          {error ? (
-            <div className="card border-red-500/40 text-sm text-red-300">{t("loadError", { error })}</div>
-          ) : loading && !data ? (
-            <div className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {[0, 1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-36" />
-                ))}
+        {/* Site picker */}
+        {usesSite && (
+          <div className="mt-5">
+            <SiteSelector value={query} onChange={setQuery} />
+          </div>
+        )}
+
+        <div className="mt-5 space-y-5">
+          {tab === "compare" && <CompareView />}
+          {tab === "alerts" && <AlertSignup defaultSite={"site" in query ? query.site : "liwa"} />}
+
+          {usesSite &&
+            (error ? (
+              <div className="card border-red-500/40 text-sm text-red-300">{t("loadError", { error })}</div>
+            ) : loading && !data ? (
+              <div className="space-y-4">
+                <Skeleton className="h-72" />
+                <Skeleton className="h-28" />
               </div>
-              <Skeleton className="h-72" />
-            </div>
-          ) : data ? (
-            <div className={`space-y-4 transition-opacity ${loading ? "opacity-60" : ""}`}>
-              {dust?.required && (
-                <div role="alert" className="flex items-start gap-3 rounded-xl border border-[#fbb315]/40 bg-[#fbb315]/10 px-4 py-3 text-sm text-[#fde7a8]">
-                  <span aria-hidden className="text-lg leading-none">
-                    ⚠
-                  </span>
-                  <span>
-                    <b className="uppercase tracking-wide">{t(severityKey(dust.severity))} · </b>
-                    {dust.firstAlertTime
-                      ? t("dustBanner", { time: dust.firstAlertTime.slice(11, 16), peak: num(dust.peakParticleLoad) })
-                      : t("filterBanner", { health: num(data.analysis.filterHealthPct) })}
-                  </span>
-                </div>
-              )}
-              <KpiCards data={data} />
-              <CopilotPanel query={query} />
-              {impact && (
-                <ImpactPanel
-                  data={data}
-                  impact={impact}
-                  inputs={inputs}
-                  setInputs={setInputs}
-                  assumptions={assumptions}
-                  setAssumptions={setAssumptions}
-                />
-              )}
-              <ScheduleStrip data={data} />
-              <YieldChart data={data} />
-              <div className="grid gap-4 lg:grid-cols-2">
-                <HumidityChart data={data} />
-                <DustChart data={data} />
+            ) : data ? (
+              <div className={`space-y-5 transition-opacity ${loading ? "opacity-60" : ""}`}>
+                {tab === "today" && (
+                  <>
+                    <TodayCard data={data} onAlerts={() => go("alerts")} onDetails={() => go("charts")} />
+                    <DayTimeline data={data} />
+                    <CopilotPanel query={query} />
+                    <div className="rounded-2xl border border-night-700 bg-night-900/60">
+                      <button
+                        type="button"
+                        onClick={() => setShowWhy((s) => !s)}
+                        aria-expanded={showWhy}
+                        className="flex w-full items-center justify-between px-5 py-3 text-sm text-slate-300"
+                      >
+                        <span>🌍 {t("whyToggle")}</span>
+                        <span aria-hidden>{showWhy ? "▾" : "▸"}</span>
+                      </button>
+                      {showWhy && (
+                        <div className="px-5 pb-5">
+                          <ProtectStrip data={data} />
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {tab === "charts" && (
+                  <>
+                    <KpiCards data={data} />
+                    <ScheduleStrip data={data} />
+                    <YieldChart data={data} />
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <HumidityChart data={data} />
+                      <DustChart data={data} />
+                    </div>
+                  </>
+                )}
+
+                {tab === "impact" && impact && (
+                  <>
+                    <ProtectStrip data={data} />
+                    <ImpactPanel
+                      data={data}
+                      impact={impact}
+                      inputs={inputs}
+                      setInputs={setInputs}
+                      assumptions={assumptions}
+                      setAssumptions={setAssumptions}
+                    />
+                  </>
+                )}
+
+                <p className="text-xs text-slate-500">
+                  {t("footer", { kw: DEFAULT_AWG.ratedPowerKw })} {siteName(data.site)} ·{" "}
+                  <span dir="ltr">
+                    {data.site.lat.toFixed(2)}°N, {data.site.lon.toFixed(2)}°E
+                  </span>{" "}
+                  ·{" "}
+                  <a className="text-water-300 hover:text-white" href="/openapi.json" target="_blank" rel="noreferrer">
+                    {t("apiLink")}: <span dir="ltr">GET /api/v1/forecast</span>
+                  </a>
+                </p>
               </div>
-              <p className="text-xs text-slate-500">
-                {t("footer", { kw: DEFAULT_AWG.ratedPowerKw })} {siteName(data.site)} ·{" "}
-                <span dir="ltr">
-                  {data.site.lat.toFixed(2)}°N, {data.site.lon.toFixed(2)}°E
-                </span>{" "}
-                ·{" "}
-                <a className="text-water-300 hover:text-white" href="/openapi.json" target="_blank" rel="noreferrer">
-                  {t("apiLink")}: <span dir="ltr">GET /api/v1/forecast</span>
-                </a>
-              </p>
-            </div>
-          ) : null}
-        </>
-      )}
-    </main>
-    {tab === "site" && data && impact && <PrintReport data={data} impact={impact} inputs={inputs} assumptions={assumptions} />}
+            ) : null)}
+        </div>
+      </main>
+      {data && impact && <PrintReport data={data} impact={impact} inputs={inputs} assumptions={assumptions} />}
     </>
   );
 }
 
 function Logo() {
   return (
-    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
+    <svg width="36" height="36" viewBox="0 0 32 32" aria-hidden>
       <path d="M16 3c5 7 9 11.5 9 17a9 9 0 1 1-18 0c0-5.5 4-10 9-17Z" fill="#1fa79a" />
       <path d="M10 20c2.5-2 5-2 6 0s4 2 6 0" stroke="#e9d3a8" strokeWidth="2" fill="none" strokeLinecap="round" />
     </svg>

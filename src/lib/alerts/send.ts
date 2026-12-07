@@ -70,3 +70,66 @@ export async function deliver(msg: { subject: string; text: string }, env: Env, 
   if (!results.length) results.push({ channel: "mock", to: "(no channel configured)", ok: false, error: "ALERTS_MODE=live but no Twilio or Resend settings" });
   return results;
 }
+
+/**
+ * Send one message to one subscriber on their chosen channel.
+ * Twilio senders: TWILIO_WHATSAPP_FROM / TWILIO_SMS_FROM, or TWILIO_FROM
+ * (used for WhatsApp if it starts with "whatsapp:", otherwise for SMS).
+ */
+export async function deliverTo(
+  msg: { subject: string; text: string },
+  to: { channel: "whatsapp" | "sms" | "email"; contact: string },
+  env: Env,
+  fetchImpl: typeof fetch = fetch,
+): Promise<DeliveryResult> {
+  if (alertsMode(env) === "mock") return { channel: "mock", to: to.contact, ok: true };
+
+  if (to.channel === "email") {
+    if (!env.RESEND_API_KEY) return { channel: "email", to: to.contact, ok: false, error: "email is not set up (RESEND_API_KEY)" };
+    try {
+      const res = await fetchImpl("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: env.ALERT_EMAIL_FROM || "Nafah AI <onboarding@resend.dev>", to: [to.contact], subject: msg.subject, text: msg.text }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+      return res.ok ? { channel: "email", to: to.contact, ok: true, id: body.id } : { channel: "email", to: to.contact, ok: false, error: body.message ?? `HTTP ${res.status}` };
+    } catch (e) {
+      return { channel: "email", to: to.contact, ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+
+  const from =
+    to.channel === "whatsapp"
+      ? env.TWILIO_WHATSAPP_FROM || (env.TWILIO_FROM?.startsWith("whatsapp:") ? env.TWILIO_FROM : undefined)
+      : env.TWILIO_SMS_FROM || (env.TWILIO_FROM && !env.TWILIO_FROM.startsWith("whatsapp:") ? env.TWILIO_FROM : undefined);
+  if (!env.TWILIO_ACCOUNT_SID || !env.TWILIO_AUTH_TOKEN || !from) {
+    return { channel: to.channel, to: to.contact, ok: false, error: `${to.channel} is not set up (Twilio settings)` };
+  }
+  const toAddr = to.channel === "whatsapp" ? `whatsapp:${to.contact}` : to.contact;
+  const fromAddr = to.channel === "whatsapp" && !from.startsWith("whatsapp:") ? `whatsapp:${from}` : from;
+  try {
+    const res = await fetchImpl(`https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`)}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({ From: fromAddr, To: toAddr, Body: msg.text }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { sid?: string; message?: string };
+    return res.ok ? { channel: to.channel, to: to.contact, ok: true, id: body.sid } : { channel: to.channel, to: to.contact, ok: false, error: body.message ?? `HTTP ${res.status}` };
+  } catch (e) {
+    return { channel: to.channel, to: to.contact, ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** Which channels are ready to send (for the sign-up form). */
+export function channelStatus(env: Env): Record<"whatsapp" | "sms" | "email", boolean> {
+  const twilio = !!(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN);
+  return {
+    whatsapp: twilio && !!(env.TWILIO_WHATSAPP_FROM || env.TWILIO_FROM?.startsWith("whatsapp:")),
+    sms: twilio && !!(env.TWILIO_SMS_FROM || (env.TWILIO_FROM && !env.TWILIO_FROM.startsWith("whatsapp:"))),
+    email: !!env.RESEND_API_KEY,
+  };
+}

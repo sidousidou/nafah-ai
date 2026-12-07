@@ -70,6 +70,33 @@ export function composeMessage(site: { nameEn: string; nameAr: string }, items: 
   return { subject: `Nafah · ${site.nameEn}: ${subjectParts.join(", ")}`, text: `${en.join("\n")}\n—\n${ar.join("\n")}` };
 }
 
+/** Message for one subscriber: only the alert kinds they chose, plus an unsubscribe link. */
+export function composeForSubscriber(
+  site: { nameEn: string; nameAr: string },
+  items: AlertItem[],
+  kinds: ("dust" | "window")[],
+  unsubscribeUrl: string | null,
+): { subject: string; text: string } | null {
+  const msg = composeMessage(site, items.filter((i) => kinds.includes(i.kind)));
+  if (!msg) return null;
+  return unsubscribeUrl ? { ...msg, text: `${msg.text}\n\nStop alerts / إيقاف التنبيهات: ${unsubscribeUrl}` } : msg;
+}
+
+/** Bilingual welcome message sent right after sign-up. */
+export function welcomeMessage(
+  site: { nameEn: string; nameAr: string },
+  kinds: ("dust" | "window")[],
+  unsubscribeUrl: string | null,
+): { subject: string; text: string } {
+  const en = kinds.map((k) => (k === "dust" ? "dust warnings" : "best water-harvesting windows")).join(" and ");
+  const ar = kinds.map((k) => (k === "dust" ? "تحذيرات الغبار" : "أفضل نوافذ حصاد المياه")).join(" و");
+  const text =
+    `Nafah AI ✓ You're subscribed to ${en} for ${site.nameEn}. We check twice a day (05:00 and 17:00 UAE time) and only message you when there is something to act on.` +
+    `\n—\nنفح ✓ تم اشتراكك في ${ar} لموقع ${site.nameAr}. نتحقق مرتين يومياً (05:00 و17:00 بتوقيت الإمارات) ونرسل لك فقط عند وجود ما يستدعي إجراءً.` +
+    (unsubscribeUrl ? `\n\nStop alerts / إيقاف التنبيهات: ${unsubscribeUrl}` : "");
+  return { subject: `Nafah AI · ${site.nameEn}: alerts on`, text };
+}
+
 function sevAr(s: "low" | "medium" | "high"): string {
   return s === "high" ? "مرتفع" : s === "medium" ? "متوسط" : "منخفض";
 }

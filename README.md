@@ -132,6 +132,19 @@ All defaults are **planning assumptions**, editable in the panel — replace the
 - The answer is accepted only if it passes **zod**, covers all 24 hours with contiguous blocks, and never runs the unit when the dew point is below the coil limit. Otherwise — or with no key / API error — the panel shows the **rule-based plan**, clearly labelled with the reason.
 - Model: `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`).
 
+## App layout (tabs)
+- **Today** — one plain-language verdict ("Good hours ahead"), what to do and when (Run · Pause · Clean filter), three big numbers, a 24 h timeline and the AI copilot.
+- **Charts** — KPIs, hourly schedule, yield / humidity / dust charts.
+- **Impact** — Protect · Threat · Evidence and the monthly impact panel with CSV / PDF export.
+- **Compare sites** — inland vs coastal.
+- **Get alerts** — anyone can subscribe by WhatsApp, SMS or email.
+
+## Alert sign-ups
+1. In Vercel: **Storage → Create → Upstash for Redis → Connect to nafah-ai** (adds `KV_REST_API_URL` / `KV_REST_API_TOKEN`).
+2. Add Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM`, `TWILIO_SMS_FROM`) and/or Resend (`RESEND_API_KEY`, `ALERT_EMAIL_FROM`), set `ALERTS_MODE=live` and `CRON_SECRET`, then redeploy.
+3. People sign up in the **Get alerts** tab → they get a welcome message → the 05:00 / 17:00 job sends each person only the alert types they picked, with a one-click unsubscribe link (the link asks for confirmation so link previews can't unsubscribe anyone).
+Contacts are validated (UAE numbers like `050…` become `+97150…`), stored only for alerts, and shown masked in logs.
+
 ## Public API
 ```bash
 curl "https://<your-app>/api/v1/forecast?site=liwa&capacity=1000"

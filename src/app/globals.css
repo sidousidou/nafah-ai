@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-night-950 text-slate-100 antialiased;
+  background-image: radial-gradient(1200px 600px at 10% -10%, rgba(31, 167, 154, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 110% 0%, rgba(201, 159, 92, 0.1), transparent 60%);
+  background-attachment: fixed;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-night-700 bg-night-900/80 p-5 shadow-lg shadow-black/20 backdrop-blur;
+  }
+  .label {
+    @apply text-xs font-medium uppercase tracking-wider text-slate-400;
+  }
+  .modelled {
+    @apply inline-flex items-center rounded-full border border-sand-500/40 bg-sand-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sand-300;
+  }
+  .btn {
+    @apply rounded-lg border border-night-600 bg-night-800 px-3 py-1.5 text-sm text-slate-200 transition hover:border-water-500 hover:text-white disabled:opacity-50;
+  }
+  .btn-active {
+    @apply border-water-500 bg-water-600/20 text-white;
+  }
+}
+
+/* Recharts tooltip in dark mode */
+.recharts-default-tooltip {
+  @apply !rounded-lg !border-night-600 !bg-night-900 !text-sm;
+}
+
+/* Print: only the report (PrintReport) is visible, black on white. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: #fff !important;
+    background-image: none !important;
+    color: #000 !important;
+  }
+}

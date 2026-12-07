@@ -1,0 +1,432 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Nafah AI Forecast API",
+    "version": "1.0.0",
+    "description": "Hardware-agnostic atmospheric-water forecast for the UAE. Given a location and an AWG's rated capacity, returns hourly modelled water yield, energy per liter, a recommended run mode (full / reduced / standby), harvest windows and dust-filter alerts.\n\n**All yield, energy and filter values are modelled estimates** from Open-Meteo forecast weather and air quality for a generic refrigerant AWG — not measurements. Calibrate against your unit's logs before relying on absolute values.",
+    "contact": {
+      "name": "Nafah AI"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "This deployment"
+    }
+  ],
+  "paths": {
+    "/api/v1/forecast": {
+      "get": {
+        "operationId": "getForecast",
+        "summary": "Hourly AWG yield, run schedule and dust alerts",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "minimum": 22,
+              "maximum": 26.5
+            },
+            "description": "Latitude (required unless `site` is given)",
+            "example": 23.13
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "minimum": 51,
+              "maximum": 56.5
+            },
+            "description": "Longitude (required unless `site` is given)",
+            "example": 53.78
+          },
+          {
+            "name": "site",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "liwa",
+                "madinat-zayed",
+                "ruwais",
+                "al-sila"
+              ]
+            },
+            "description": "Preset Al Dhafra site instead of lat/lon"
+          },
+          {
+            "name": "capacity",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 500
+            },
+            "description": "Unit's rated output, L/day at 27 °C / 60 % RH. Liters and kWh scale linearly; kWh/L does not."
+          },
+          {
+            "name": "hours",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 72,
+              "default": 48
+            },
+            "description": "Forecast horizon in hours, starting at the current hour"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Forecast",
+            "headers": {
+              "X-Nafah-Data-Source": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "live",
+                    "cached-sample"
+                  ]
+                },
+                "description": "`cached-sample` means live data was unavailable"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "api_version": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "api_version": "1.0.0",
+                  "error": "provide lat & lon, or site"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Window": {
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "hours",
+          "yield_l",
+          "avg_kwh_per_liter"
+        ],
+        "properties": {
+          "start": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "Local time, Asia/Dubai (GST, UTC+4)",
+            "example": "2026-12-27T02:00"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "Exclusive end, Asia/Dubai",
+            "example": "2026-12-27T02:00"
+          },
+          "hours": {
+            "type": "integer"
+          },
+          "yield_l": {
+            "type": "number"
+          },
+          "avg_kwh_per_liter": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "Hour": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "description": "Local time, Asia/Dubai (GST, UTC+4)",
+            "example": "2026-12-27T02:00"
+          },
+          "temperature_c": {
+            "type": "number"
+          },
+          "relative_humidity_pct": {
+            "type": "number"
+          },
+          "dew_point_c": {
+            "type": "number"
+          },
+          "absolute_humidity_g_m3": {
+            "type": "number"
+          },
+          "potential_yield_l_per_h": {
+            "type": "number",
+            "description": "Output if the unit ran at full power this hour"
+          },
+          "kwh_per_liter": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "null when no water can condense (dew point below coil limit)"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "reduced",
+              "standby"
+            ],
+            "description": "Recommended mode (reduced = 50 % power)"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "scheduled_yield_l": {
+            "type": "number",
+            "description": "Liters made this hour under the recommended mode"
+          },
+          "scheduled_energy_kwh": {
+            "type": "number"
+          },
+          "dust_ug_m3": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pm10_ug_m3": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "pm2_5_ug_m3": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "dust_alert": {
+            "type": "boolean",
+            "description": "dust > 150 µg/m³ or PM10 > 100 µg/m³"
+          },
+          "filter_health_pct": {
+            "type": "number",
+            "description": "Modelled pre-filter health at the end of this hour, assuming the recommended schedule"
+          }
+        }
+      },
+      "Forecast": {
+        "type": "object",
+        "required": [
+          "api_version",
+          "modelled",
+          "location",
+          "unit",
+          "data_source",
+          "next_24h",
+          "run_windows",
+          "dust",
+          "hourly"
+        ],
+        "properties": {
+          "api_version": {
+            "type": "string"
+          },
+          "modelled": {
+            "const": true
+          },
+          "disclaimer": {
+            "type": "string"
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "timezone": {
+                "const": "Asia/Dubai"
+              }
+            }
+          },
+          "unit": {
+            "type": "object",
+            "properties": {
+              "capacity_l_per_day": {
+                "type": "number"
+              },
+              "reference_capacity_l_per_day": {
+                "type": "number"
+              },
+              "type": {
+                "const": "refrigerant-awg"
+              }
+            }
+          },
+          "data_source": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "cached-sample"
+                ]
+              },
+              "provider": {
+                "const": "open-meteo"
+              },
+              "sample_kind": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "recorded",
+                  "synthetic",
+                  null
+                ]
+              },
+              "fetched_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "next_24h": {
+            "type": "object",
+            "properties": {
+              "scheduled_yield_l": {
+                "type": "number"
+              },
+              "scheduled_energy_kwh": {
+                "type": "number"
+              },
+              "avg_kwh_per_liter": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "continuous_kwh_per_liter": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "kWh/L if run 24/7 at full power"
+              },
+              "per_liter_saving_pct": {
+                "type": "number"
+              },
+              "efficiency_score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          "optimal_window": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Window"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_windows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            }
+          },
+          "dust": {
+            "type": "object",
+            "properties": {
+              "alert": {
+                "type": "boolean"
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "first_alert_time": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "peak_particle_load_ug_m3": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "hourly": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Hour"
+            }
+          }
+        }
+      }
+    }
+  }
+}

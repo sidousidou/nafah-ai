@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       max_tokens: 2500,
       system: SYSTEM_PROMPT,
       tools: [PLAN_TOOL],
-      tool_choice: { type: "tool", name: PLAN_TOOL.name },
+      tool_choice: { type: "auto" },
       messages: [{ role: "user", content: buildUserPrompt(site.nameEn, analysis, forecast.hours, DEFAULT_AWG) }],
     });
 

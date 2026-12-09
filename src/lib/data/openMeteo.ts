@@ -80,6 +80,15 @@ export function mergeOpenMeteo(forecast: ForecastResponse, air: AirResponse | nu
  * Air quality failing is non-fatal (dust fields become null).
  */
 export async function fetchOpenMeteo(lat: number, lon: number, hours = 48): Promise<WeatherHour[]> {
+  return (await fetchOpenMeteoWithToday(lat, lon, hours)).hours;
+}
+
+/** Same as fetchOpenMeteo, plus today's already-elapsed hours (00:00 → now, Asia/Dubai). */
+export async function fetchOpenMeteoWithToday(
+  lat: number,
+  lon: number,
+  hours = 48,
+): Promise<{ hours: WeatherHour[]; earlier: WeatherHour[] }> {
   const [fRes, aRes] = await Promise.allSettled([
     fetch(forecastUrl(lat, lon), { next: { revalidate: 900 } } as RequestInit),
     fetch(airQualityUrl(lat, lon), { next: { revalidate: 900 } } as RequestInit),
@@ -93,7 +102,11 @@ export async function fetchOpenMeteo(lat: number, lon: number, hours = 48): Prom
     air = (await aRes.value.json()) as AirResponse;
   }
   const merged = mergeOpenMeteo(forecast, air);
-  return sliceFromNow(merged, hours);
+  const upcoming = sliceFromNow(merged, hours);
+  const first = upcoming[0]?.time ?? "";
+  const dayStart = first.slice(0, 10) + "T00:00";
+  const earlier = merged.filter((h) => h.time >= dayStart && h.time < first);
+  return { hours: upcoming, earlier };
 }
 
 /** Drop past hours (Asia/Dubai = UTC+4, no DST) and keep the next `hours`. */

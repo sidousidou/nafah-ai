@@ -40,7 +40,7 @@ export function Card({ title, right, children, className = "" }: { title?: React
     <section className={`card ${className}`}>
       {(title || right) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className="text-sm font-semibold text-slate-200">{title}</h2>}
+          {title && <h3 className="text-[15px] font-semibold tracking-tight text-slate-200">{title}</h3>}
           {right}
         </div>
       )}

@@ -32,8 +32,9 @@ main, article { position: relative; z-index: 1; }
 
 h1, h2, .display {
   font-family: var(--font-display), Georgia, serif;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  font-variation-settings: "SOFT" 50, "opsz" 72;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 body.font-arabic h1, body.font-arabic h2, body.font-arabic .display {

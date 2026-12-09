@@ -27,6 +27,16 @@ export interface ApiForecast {
     dust: DustAlertSummary;
     filterHealthPct: number;
   };
+  /** Today's elapsed hours (00:00 → now), modelled from the same live data. */
+  earlier?: {
+    time: string;
+    potentialYieldLph: number;
+    relativeHumidity: number;
+    dewPointC: number;
+    temperatureC: number;
+    pm10: number | null;
+    dust: number | null;
+  }[];
 }
 
 /** Replace non-finite numbers with null (deep), for JSON. */

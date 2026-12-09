@@ -3,7 +3,7 @@
  * a cached sample that the UI must label clearly.
  */
 import type { WeatherHour } from "../types";
-import { fetchOpenMeteo } from "./openMeteo";
+import { fetchOpenMeteoWithToday } from "./openMeteo";
 import sample from "../../../data/sample-liwa.json";
 
 export type DataSource = "live" | "cached-sample";
@@ -16,6 +16,8 @@ export interface SiteForecast {
   sampleKind: "recorded" | "synthetic" | null;
   fetchedAt: string;
   hours: WeatherHour[];
+  /** Today's elapsed hours (00:00 → now), live data only. */
+  earlier?: WeatherHour[];
 }
 
 interface SampleFile {
@@ -28,7 +30,7 @@ interface SampleFile {
 
 export async function getForecast(lat: number, lon: number, hours = 48): Promise<SiteForecast> {
   try {
-    const data = await fetchOpenMeteo(lat, lon, hours);
+    const { hours: data, earlier } = await fetchOpenMeteoWithToday(lat, lon, hours);
     if (data.length < 24) throw new Error("Too few hours returned");
     return {
       source: "live",
@@ -36,6 +38,7 @@ export async function getForecast(lat: number, lon: number, hours = 48): Promise
       sampleKind: null,
       fetchedAt: new Date().toISOString(),
       hours: data,
+      earlier,
     };
   } catch {
     const s = sample as SampleFile;

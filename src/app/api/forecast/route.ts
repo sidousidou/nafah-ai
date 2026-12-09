@@ -6,7 +6,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { getForecast } from "@/lib/data";
-import { analyzeForecast } from "@/lib/engine";
+import { analyzeForecast, estimateHours } from "@/lib/engine";
 import { findSite } from "@/lib/locations";
 import { toJsonSafe, type ApiForecast } from "@/lib/api-types";
 
@@ -46,6 +46,16 @@ export async function GET(req: NextRequest) {
         dust: weatherByTime.get(h.time)?.dust ?? null,
       })),
     },
+    // Today's elapsed hours, so charts can show the whole day with a "now" marker.
+    earlier: estimateHours(forecast.earlier ?? []).map((h, i) => ({
+      time: h.time,
+      potentialYieldLph: h.potentialYieldLph,
+      relativeHumidity: h.relativeHumidity,
+      dewPointC: h.dewPointC,
+      temperatureC: h.temperatureC,
+      pm10: forecast.earlier![i]?.pm10 ?? null,
+      dust: forecast.earlier![i]?.dust ?? null,
+    })),
   }) as unknown as ApiForecast;
 
   return NextResponse.json(body, { headers: { "Cache-Control": "s-maxage=900, stale-while-revalidate=300" } });

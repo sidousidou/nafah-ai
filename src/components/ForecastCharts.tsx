@@ -31,7 +31,24 @@ import { Card, Modelled } from "./ui";
 const SYNC = "nafah-48h";
 
 function useRows(data: ApiForecast) {
-  return data.analysis.hours.map((h) => ({
+  const past = (data.earlier ?? []).map((h) => ({
+    time: h.time,
+    past: true,
+    scheduled: null as number | null,
+    potential: null as number | null,
+    pastPotential: h.potentialYieldLph as number | null,
+    rh: h.relativeHumidity,
+    dewPoint: h.dewPointC,
+    temp: h.temperatureC,
+    kwhL: null as number | null,
+    mode: null as OperatingMode | null,
+    dust: h.dust,
+    pm10: h.pm10,
+    filter: null as number | null,
+  }));
+  const ahead = data.analysis.hours.map((h, i) => ({
+    past: false,
+    pastPotential: i === 0 && past.length ? (h.potentialYieldLph as number | null) : null,
     time: h.time,
     scheduled: h.scheduledYieldL,
     potential: h.potentialYieldLph,
@@ -42,8 +59,23 @@ function useRows(data: ApiForecast) {
     mode: h.mode,
     dust: h.dust,
     pm10: h.pm10,
-    filter: h.filterHealthPct,
+    filter: h.filterHealthPct as number | null,
   }));
+  return [...past, ...ahead];
+}
+
+/** Vertical "Now" marker at the first forecast hour (only when the elapsed part of today is shown). */
+function NowLine({ data, label }: { data: ApiForecast; label: string }) {
+  const now = data.analysis.hours[0]?.time;
+  if (!now || !data.earlier?.length) return null;
+  return (
+    <ReferenceLine
+      x={now}
+      stroke={C.series2}
+      strokeWidth={1.5}
+      label={{ value: label, fill: C.series2, fontSize: 11, fontWeight: 600, position: "insideTopLeft" }}
+    />
+  );
 }
 
 function RunWindows({ data }: { data: ApiForecast }) {
@@ -70,6 +102,7 @@ export function YieldChart({ data }: { data: ApiForecast }) {
         <div className="flex items-center gap-3 text-xs text-slate-400">
           <Legend swatch={C.series1} label={t("chartScheduled")} />
           <Legend swatch={C.neutral} dashed label={t("chartPotential")} />
+          {data.earlier?.length ? <Legend swatch={C.series2} label={t("chartNow")} /> : null}
           <Legend swatch="rgba(14,107,101,0.25)" label={t("chartWindow")} />
           <Modelled />
         </div>
@@ -87,6 +120,7 @@ export function YieldChart({ data }: { data: ApiForecast }) {
               labelFormatter={(l) => dayHourLabel(String(l), lang)}
               formatter={(v, name, item) => {
                 const p = (item as { payload?: { mode?: string; kwhL?: number | null } }).payload;
+                if (name === "pastPotential") return [`${num(Number(v), 1)} L/h`, t("chartEarlier")];
                 if (name === "scheduled")
                   return [`${num(Number(v), 1)} L/h · ${p?.mode ? t(modeKey(p.mode as OperatingMode)) : ""} · ${kwhL(p?.kwhL)} kWh/L`, t("chartScheduled")];
                 return [`${num(Number(v), 1)} L/h`, t("chartPotential")];
@@ -94,6 +128,8 @@ export function YieldChart({ data }: { data: ApiForecast }) {
             />
             <Area type="monotone" dataKey="scheduled" stroke={C.series1} strokeWidth={2} fill={C.series1} fillOpacity={0.25} isAnimationActive={false} />
             <Line type="monotone" dataKey="potential" stroke={C.neutral} strokeWidth={2} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="pastPotential" stroke={C.neutral} strokeOpacity={0.55} strokeWidth={2} dot={false} isAnimationActive={false} />
+            <NowLine data={data} label={t("chartNow")} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -123,6 +159,7 @@ export function HumidityChart({ data }: { data: ApiForecast }) {
               }}
             />
             <Area type="monotone" dataKey="rh" stroke={C.series1} strokeWidth={2} fill={C.series1} fillOpacity={0.12} isAnimationActive={false} />
+            <NowLine data={data} label={t("chartNow")} />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -157,14 +194,15 @@ export function DustChart({ data }: { data: ApiForecast }) {
                 {...tooltipStyle}
                 labelFormatter={(l) => dayHourLabel(String(l), lang)}
                 formatter={(v, name, item) => {
-                  const p = (item as { payload?: { filter?: number } }).payload;
+                  const p = (item as { payload?: { filter?: number | null } }).payload;
                   return name === "dust"
-                    ? [`${num(Number(v))} µg/m³ · ${t("filter")} ${num(p?.filter)}%`, t("dust")]
+                    ? [`${num(Number(v))} µg/m³${p?.filter != null ? ` · ${t("filter")} ${num(p.filter)}%` : ""}`, t("dust")]
                     : [`${num(Number(v))} µg/m³`, t("pm10")];
                 }}
               />
               <Area type="monotone" dataKey="dust" stroke={C.series2} strokeWidth={2} fill={C.series2} fillOpacity={0.18} isAnimationActive={false} connectNulls />
               <Line type="monotone" dataKey="pm10" stroke={C.neutral} strokeWidth={2} strokeDasharray="4 4" dot={false} isAnimationActive={false} connectNulls />
+              <NowLine data={data} label={t("chartNow")} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>

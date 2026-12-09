@@ -9,7 +9,7 @@ import { useLang } from "./LangProvider";
 import { queryString, type ForecastQuery } from "./useForecast";
 import { Card, Modelled, Skeleton } from "./ui";
 
-const MODE_COLOR = { full: C.series1, reduced: "rgba(51,140,237,0.45)", standby: "#2d454e" } as const;
+const MODE_COLOR = { full: C.series1, reduced: "rgba(14,107,101,0.4)", standby: "#E7DCCA" } as const;
 
 export default function CopilotPanel({ query }: { query: ForecastQuery }) {
   const { t, lang } = useLang();
@@ -91,7 +91,7 @@ export default function CopilotPanel({ query }: { query: ForecastQuery }) {
             <h3 className="label mb-2">{t("copilotMaintenance")}</h3>
             <div
               className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
-                plan.maintenance_alert.required ? "border-[#fbb315]/40 bg-[#fbb315]/10 text-[#fde7a8]" : "border-[#0aac23]/40 bg-[#0aac23]/10 text-[#b7f0c0]"
+                plan.maintenance_alert.required ? "border-[#A8620A]/40 bg-[#A8620A]/10 text-[#6B4200]" : "border-[#0aac23]/40 bg-[#0aac23]/10 text-[#1E5E2C]"
               }`}
             >
               <span aria-hidden className="text-lg leading-none">{plan.maintenance_alert.required ? "⚠" : "✓"}</span>

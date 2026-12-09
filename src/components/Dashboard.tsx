@@ -14,6 +14,10 @@ import { DEFAULT_AWG } from "@/lib/config/awg";
 import { DEFAULT_ASSUMPTIONS, DEFAULT_INPUTS, computeImpact, type ImpactAssumptions, type ImpactInputs } from "@/lib/impact";
 import type { DictKey } from "@/lib/i18n";
 import AlertSignup from "./AlertSignup";
+import AskNafah from "./AskNafah";
+import RegionMap from "./RegionMap";
+import Simulator from "./Simulator";
+import StageMode from "./StageMode";
 import CompareView from "./CompareView";
 import CopilotPanel from "./CopilotPanel";
 import DayTimeline from "./DayTimeline";
@@ -29,13 +33,15 @@ import TodayCard from "./TodayCard";
 import { Skeleton, useSiteName } from "./ui";
 import { useForecast, type ForecastQuery } from "./useForecast";
 
-type Tab = "today" | "charts" | "impact" | "compare" | "alerts";
-const TABS: { id: Tab; key: DictKey; icon: string }[] = [
-  { id: "today", key: "tabToday", icon: "☀️" },
-  { id: "charts", key: "tabCharts", icon: "📈" },
-  { id: "impact", key: "tabImpact", icon: "🌍" },
-  { id: "compare", key: "tabCompare", icon: "⚖️" },
-  { id: "alerts", key: "tabAlerts", icon: "🔔" },
+type Tab = "today" | "map" | "whatif" | "charts" | "impact" | "compare" | "alerts";
+const TABS: { id: Tab; key: DictKey }[] = [
+  { id: "today", key: "tabToday" },
+  { id: "map", key: "tabMap" },
+  { id: "whatif", key: "tabWhatIf" },
+  { id: "charts", key: "tabCharts" },
+  { id: "impact", key: "tabImpact" },
+  { id: "compare", key: "tabCompare" },
+  { id: "alerts", key: "tabAlerts" },
 ];
 
 export default function Dashboard() {
@@ -44,6 +50,7 @@ export default function Dashboard() {
   const [query, setQuery] = useState<ForecastQuery>({ site: DEFAULT_SITE.id });
   const [tab, setTab] = useState<Tab>("today");
   const [showWhy, setShowWhy] = useState(false);
+  const [stage, setStage] = useState(false);
   const { data, error, loading } = useForecast(query);
   const [inputs, setInputs] = useState<ImpactInputs>(DEFAULT_INPUTS);
   const [assumptions, setAssumptions] = useState<ImpactAssumptions>(DEFAULT_ASSUMPTIONS);
@@ -61,19 +68,22 @@ export default function Dashboard() {
   return (
     <>
       <main className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 print:hidden">
-        {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        {/* Masthead */}
+        <header className="rise flex flex-wrap items-end justify-between gap-6 border-b border-night-700 pb-6">
+          <div className="flex items-end gap-4">
             <Logo />
             <div>
-              <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
-                Nafah AI <span className="font-arabic text-water-300">نفح</span>
+              <p className="label text-sand-300">{t("trackBadge")}</p>
+              <h1 className="mt-1 text-5xl leading-none text-white sm:text-6xl">
+                Nafah <span className="font-arabic text-4xl text-water-500 sm:text-5xl">نفح</span>
               </h1>
-              <p className="text-xs text-slate-400 sm:text-sm">{t("appTagline", { liters: DEFAULT_AWG.ratedLitersPerDay })}</p>
+              <p className="mt-2 max-w-xl text-sm text-slate-400">{t("appTagline", { liters: DEFAULT_AWG.ratedLitersPerDay })}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="hidden rounded-full border border-sand-500/40 px-3 py-1 text-xs text-sand-300 md:inline">{t("trackBadge")}</span>
+            <button type="button" className="btn btn-active" onClick={() => data && setStage(true)} disabled={!data}>
+              ▶ {t("stageOpen")}
+            </button>
             <button
               type="button"
               className="btn"
@@ -89,7 +99,7 @@ export default function Dashboard() {
         {/* Tabs */}
         <nav
           aria-label="Sections"
-          className="sticky top-0 z-20 -mx-4 mt-5 overflow-x-auto border-b border-night-700 bg-night-950/85 px-4 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-1.5 sm:py-1.5"
+          className="sticky top-0 z-20 -mx-4 mt-5 overflow-x-auto bg-night-950/85 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0"
         >
           <div className="flex min-w-max gap-1">
             {TABS.map((x) => (
@@ -98,11 +108,10 @@ export default function Dashboard() {
                 type="button"
                 onClick={() => go(x.id)}
                 aria-current={tab === x.id ? "page" : undefined}
-                className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
-                  tab === x.id ? "bg-water-500/20 text-white" : "text-slate-400 hover:bg-night-800 hover:text-white"
+                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                  tab === x.id ? "bg-white text-night-950" : "text-slate-400 hover:bg-night-800 hover:text-white"
                 }`}
               >
-                <span aria-hidden>{x.icon}</span>
                 {t(x.key)}
               </button>
             ))}
@@ -118,6 +127,15 @@ export default function Dashboard() {
 
         <div className="mt-5 space-y-5">
           {tab === "compare" && <CompareView />}
+          {tab === "map" && (
+            <RegionMap
+              onOpen={(id) => {
+                setQuery({ site: id });
+                go("today");
+              }}
+            />
+          )}
+          {tab === "whatif" && <Simulator />}
           {tab === "alerts" && <AlertSignup defaultSite={"site" in query ? query.site : "liwa"} />}
 
           {usesSite &&
@@ -142,7 +160,7 @@ export default function Dashboard() {
                         aria-expanded={showWhy}
                         className="flex w-full items-center justify-between px-5 py-3 text-sm text-slate-300"
                       >
-                        <span>🌍 {t("whyToggle")}</span>
+                        <span>{t("whyToggle")}</span>
                         <span aria-hidden>{showWhy ? "▾" : "▸"}</span>
                       </button>
                       {showWhy && (
@@ -195,15 +213,17 @@ export default function Dashboard() {
         </div>
       </main>
       {data && impact && <PrintReport data={data} impact={impact} inputs={inputs} assumptions={assumptions} />}
+      {data && <AskNafah site={"site" in query ? query.site : "liwa"} siteLabel={siteName(data.site)} />}
+      {stage && data && <StageMode data={data} onClose={() => setStage(false)} />}
     </>
   );
 }
 
 function Logo() {
   return (
-    <svg width="36" height="36" viewBox="0 0 32 32" aria-hidden>
-      <path d="M16 3c5 7 9 11.5 9 17a9 9 0 1 1-18 0c0-5.5 4-10 9-17Z" fill="#1fa79a" />
-      <path d="M10 20c2.5-2 5-2 6 0s4 2 6 0" stroke="#e9d3a8" strokeWidth="2" fill="none" strokeLinecap="round" />
+    <svg width="56" height="56" viewBox="0 0 32 32" aria-hidden>
+      <path d="M16 3c5 7 9 11.5 9 17a9 9 0 1 1-18 0c0-5.5 4-10 9-17Z" fill="#0E6B65" />
+      <path d="M10 20c2.5-2 5-2 6 0s4 2 6 0" stroke="#F5EEE2" strokeWidth="2" fill="none" strokeLinecap="round" />
     </svg>
   );
 }

@@ -31,7 +31,7 @@ export default function DayTimeline({ data }: { data: ApiForecast }) {
               {label[m]}
             </span>
           ))}
-          {dustHours.length > 0 && <span className="text-[#fbb315]">⚠ {t("dust")}</span>}
+          {dustHours.length > 0 && <span className="text-[#A8620A]">⚠ {t("dust")}</span>}
         </div>
       }
     >
@@ -62,7 +62,7 @@ export default function DayTimeline({ data }: { data: ApiForecast }) {
             return (
               <span
                 key={h.time}
-                className="absolute h-1.5 rounded-full bg-[#fbb315]"
+                className="absolute h-1.5 rounded-full bg-[#A8620A]"
                 style={{ left: `${(i / day.length) * 100}%`, width: `${100 / day.length}%` }}
               />
             );

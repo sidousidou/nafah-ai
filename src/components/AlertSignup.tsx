@@ -11,9 +11,9 @@ type Channel = "whatsapp" | "sms" | "email";
 type Status = { mode: "mock" | "live"; storage: boolean; channels: Record<Channel, boolean> };
 
 const CHANNELS: { id: Channel; key: DictKey; icon: string }[] = [
-  { id: "whatsapp", key: "chWhatsapp", icon: "💬" },
-  { id: "sms", key: "chSms", icon: "📱" },
-  { id: "email", key: "chEmail", icon: "✉️" },
+  { id: "whatsapp", key: "chWhatsapp", icon: "WA" },
+  { id: "sms", key: "chSms", icon: "SMS" },
+  { id: "email", key: "chEmail", icon: "@" },
 ];
 
 export default function AlertSignup({ defaultSite }: { defaultSite: string }) {
@@ -70,11 +70,8 @@ export default function AlertSignup({ defaultSite }: { defaultSite: string }) {
 
   if (done) {
     return (
-      <section className="mx-auto max-w-xl rounded-3xl border border-water-500/40 bg-night-900/90 p-8 text-center shadow-2xl shadow-black/30">
-        <div className="text-5xl" aria-hidden>
-          ✅
-        </div>
-        <h2 className="mt-3 text-2xl font-semibold text-white">{t("alDone")}</h2>
+      <section className="mx-auto max-w-xl rounded-3xl border border-water-500/40 bg-night-900/90 p-8 text-center shadow-soft">
+        <h2 className="mt-3 text-4xl text-white">{t("alDone")}</h2>
         <p className="mt-2 text-slate-300">
           {(() => {
             const [before, after = ""] = t("alDoneBody", { site: siteName(SITES.find((s) => s.id === done.site)!), contact: "\u0000" }).split("\u0000");
@@ -109,9 +106,9 @@ export default function AlertSignup({ defaultSite }: { defaultSite: string }) {
   const notReady = status && status.mode === "live" && !status.channels[channel];
 
   return (
-    <section className="mx-auto max-w-2xl rounded-3xl border border-night-700 bg-night-900/90 p-6 shadow-2xl shadow-black/30 sm:p-8">
-      <h2 className="flex items-center gap-2 text-2xl font-semibold text-white">
-        <span aria-hidden>🔔</span> {t("alTitle")}
+    <section className="mx-auto max-w-2xl rounded-3xl border border-night-700 bg-night-900/90 p-6 shadow-soft sm:p-8">
+      <h2 className="text-4xl text-white">
+{t("alTitle")}
       </h2>
       <p className="mt-2 text-slate-300">{t("alIntro")}</p>
 
@@ -158,7 +155,7 @@ export default function AlertSignup({ defaultSite }: { defaultSite: string }) {
                     active ? "border-water-400 bg-water-500/15 text-white" : "border-night-600 text-slate-300 hover:border-slate-500"
                   }`}
                 >
-                  <span aria-hidden className="block text-xl">
+                  <span aria-hidden className="display block text-xl text-water-500">
                     {c.icon}
                   </span>
                   {t(c.key)}
@@ -186,8 +183,8 @@ export default function AlertSignup({ defaultSite }: { defaultSite: string }) {
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-slate-200">{t("alKinds")}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
-            <Check checked={kinds.includes("dust")} onChange={() => toggleKind("dust")} label={`⚠ ${t("kindDust")}`} />
-            <Check checked={kinds.includes("window")} onChange={() => toggleKind("window")} label={`💧 ${t("kindWindow")}`} />
+            <Check checked={kinds.includes("dust")} onChange={() => toggleKind("dust")} label={t("kindDust")} />
+            <Check checked={kinds.includes("window")} onChange={() => toggleKind("window")} label={t("kindWindow")} />
           </div>
         </fieldset>
 
@@ -203,11 +200,11 @@ export default function AlertSignup({ defaultSite }: { defaultSite: string }) {
         <button
           type="submit"
           disabled={busy || (status ? !status.storage : false)}
-          className="w-full rounded-xl bg-water-500 px-4 py-3 text-base font-semibold text-night-950 shadow-lg shadow-water-500/20 transition hover:bg-water-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full rounded-xl bg-water-500 px-4 py-3 text-base font-semibold text-night-950 shadow-soft transition hover:bg-water-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? t("alSending") : t("alSubmit")}
         </button>
-        <p className="text-center text-xs text-slate-500">🔒 {t("alPrivacy")}</p>
+        <p className="text-center text-xs text-slate-500">{t("alPrivacy")}</p>
       </form>
     </section>
   );

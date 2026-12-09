@@ -9,8 +9,8 @@ import { Modelled } from "./ui";
 
 function filterStatus(health: number): { icon: string; key: DictKey; cls: string } {
   if (health >= 70) return { icon: "✓", key: "filterGood", cls: "text-[#0aac23] border-[#0aac23]/40 bg-[#0aac23]/10" };
-  if (health >= 40) return { icon: "!", key: "filterSoon", cls: "text-[#fbb315] border-[#fbb315]/40 bg-[#fbb315]/10" };
-  return { icon: "✕", key: "filterNow", cls: "text-[#f0706f] border-[#dc3c3d]/50 bg-[#dc3c3d]/10" };
+  if (health >= 40) return { icon: "!", key: "filterSoon", cls: "text-[#A8620A] border-[#A8620A]/40 bg-[#A8620A]/10" };
+  return { icon: "✕", key: "filterNow", cls: "text-[#A12626] border-[#dc3c3d]/50 bg-[#dc3c3d]/10" };
 }
 
 export default function KpiCards({ data }: { data: ApiForecast }) {
@@ -43,7 +43,7 @@ export default function KpiCards({ data }: { data: ApiForecast }) {
           <span aria-hidden>{fs.icon}</span> {t(fs.key)}
         </span>
         {a.dust.firstAlertTime ? (
-          <span className="text-[#fbb315]">⚠ {t("dustFrom", { time: a.dust.firstAlertTime.slice(11, 16) })}</span>
+          <span className="text-[#A8620A]">⚠ {t("dustFrom", { time: a.dust.firstAlertTime.slice(11, 16) })}</span>
         ) : (
           t("noDust")
         )}

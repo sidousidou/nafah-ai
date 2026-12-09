@@ -27,7 +27,7 @@ export default function TodayCard({ data, onAlerts, onDetails }: { data: ApiFore
   const time = (s: string) => (s.slice(0, 10) === ins.blocks[0]?.start.slice(0, 10) ? hourLabel(s) : dayHourLabel(s, lang));
 
   return (
-    <section className={`relative overflow-hidden rounded-3xl border ${v.ring} bg-night-900/90 shadow-2xl shadow-black/30`}>
+    <section className={`relative overflow-hidden rounded-3xl border ${v.ring} bg-night-900/90 shadow-soft`}>
       <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${v.glow} via-transparent to-transparent`} />
       <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.25fr_1fr]">
         {/* Verdict + actions */}
@@ -36,8 +36,7 @@ export default function TodayCard({ data, onAlerts, onDetails }: { data: ApiFore
             <span>{t("todayFor", { site: siteName(data.site) })}</span>
             <SourceBadge data={data} />
           </div>
-          <h2 className="mt-3 flex items-start gap-3 text-2xl font-semibold leading-tight text-white sm:text-3xl">
-            <span aria-hidden className="text-3xl leading-none">{v.icon}</span>
+          <h2 className="mt-3 flex items-start gap-3 text-4xl leading-[1.02] text-white sm:text-5xl">
             <span>{t(`verdict_${ins.verdict}` as DictKey)}</span>
           </h2>
 
@@ -64,8 +63,8 @@ export default function TodayCard({ data, onAlerts, onDetails }: { data: ApiFore
           </ul>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={onAlerts} className="rounded-xl bg-water-500 px-4 py-2.5 text-sm font-semibold text-night-950 shadow-lg shadow-water-500/20 transition hover:bg-water-400">
-              🔔 {t("ctaAlerts")}
+            <button type="button" onClick={onAlerts} className="rounded-xl bg-water-500 px-4 py-2.5 text-sm font-semibold text-night-950 shadow-soft transition hover:bg-water-400">
+              {t("ctaAlerts")}
             </button>
             <button type="button" onClick={onDetails} className="rounded-xl border border-night-600 px-4 py-2.5 text-sm text-slate-200 transition hover:border-water-500">
               {t("seeDetails")} →
@@ -96,8 +95,8 @@ export default function TodayCard({ data, onAlerts, onDetails }: { data: ApiFore
 const TONES = {
   run: { dot: "bg-water-400", ring: "bg-water-500/15 text-water-300", icon: "▶" },
   pause: { dot: "bg-slate-500", ring: "bg-night-700 text-slate-300", icon: "⏸" },
-  warn: { dot: "bg-[#fbb315]", ring: "bg-[#fbb315]/15 text-[#fbb315]", icon: "⚠" },
-  ok: { dot: "bg-[#0aac23]", ring: "bg-[#0aac23]/15 text-[#5bd36b]", icon: "✓" },
+  warn: { dot: "bg-[#A8620A]", ring: "bg-[#A8620A]/15 text-[#A8620A]", icon: "⚠" },
+  ok: { dot: "bg-[#0aac23]", ring: "bg-[#0aac23]/15 text-[#1E7A33]", icon: "✓" },
 } as const;
 
 function Action({ tone, title, children }: { tone: keyof typeof TONES; title: string; children: ReactNode }) {

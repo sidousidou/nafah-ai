@@ -4,14 +4,14 @@
  * slot 1 = blue, slot 2 = orange. Status colours are reserved for thresholds.
  */
 export const C = {
-  series1: "#338ced", // primary series (water yield, site A)
-  series2: "#e76624", // second series (site B, dust)
-  neutral: "#8a9aa1", // reference / potential output
-  grid: "#20333a",
-  axis: "#7b8c93",
-  text: "#e6edef",
-  window: "rgba(127, 224, 214, 0.08)", // shaded run windows
-  warning: "#fbb315",
+  series1: "#0E6B65", // primary series (water yield, site A)
+  series2: "#C2571A", // second series (site B, dust)
+  neutral: "#9A8F7E", // reference / potential output
+  grid: "#E7DCCA",
+  axis: "#7D8789",
+  text: "#1E2A2D",
+  window: "rgba(14, 107, 101, 0.08)", // shaded run windows
+  warning: "#A8620A",
   critical: "#dc3c3d",
 } as const;
 
@@ -23,7 +23,7 @@ export const axisProps = {
 } as const;
 
 export const tooltipStyle = {
-  contentStyle: { background: "#101a1e", border: "1px solid #2d454e", borderRadius: 8, color: C.text },
+  contentStyle: { background: "#FFFCF6", border: "1px solid #D6C6AC", borderRadius: 8, color: C.text },
   labelStyle: { color: C.text, fontWeight: 600 },
   itemStyle: { color: C.text },
   cursor: { stroke: C.axis, strokeDasharray: "3 3" },

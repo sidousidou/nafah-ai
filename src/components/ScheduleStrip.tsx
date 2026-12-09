@@ -11,8 +11,8 @@ import { Card, Modelled } from "./ui";
 
 const MODE_BG: Record<ApiHour["mode"], string> = {
   full: C.series1,
-  reduced: "rgba(51,140,237,0.45)",
-  standby: "#20333a",
+  reduced: "rgba(14,107,101,0.4)",
+  standby: "#E7DCCA",
 };
 
 /** 48 hourly cells coloured by recommended mode; hover/tap for the reason. Time runs left→right in both languages. */
@@ -56,7 +56,7 @@ export default function ScheduleStrip({ data }: { data: ApiForecast }) {
                   style={{ background: MODE_BG[h.mode] }}
                 >
                   {h.dustAlert && (
-                    <span className="text-[10px] text-[#fbb315]" aria-hidden>
+                    <span className="text-[10px] text-[#A8620A]" aria-hidden>
                       ⚠
                     </span>
                   )}
@@ -89,7 +89,7 @@ export default function ScheduleStrip({ data }: { data: ApiForecast }) {
               lph: num(active.potentialYieldLph, 1),
               kwhl: kwhL(active.kwhPerLiter),
             })}
-            {active.dustAlert && <span className="text-[#fbb315]"> ⚠ {t("dustAboveThreshold")}</span>}
+            {active.dustAlert && <span className="text-[#A8620A]"> ⚠ {t("dustAboveThreshold")}</span>}
           </>
         ) : (
           <span className="text-slate-500">{t("scheduleHint")}</span>

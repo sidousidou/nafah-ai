@@ -2,52 +2,77 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Desert dawn — warm paper, ink, one deep-teal accent. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --paper: #f5eee2;
+  --ink: #1e2a2d;
+  --teal: #0e6b65;
+  --sand: #b9894b;
 }
 
 body {
-  @apply bg-night-950 text-slate-100 antialiased;
-  background-image: radial-gradient(1200px 600px at 10% -10%, rgba(31, 167, 154, 0.12), transparent 60%),
-    radial-gradient(900px 500px at 110% 0%, rgba(201, 159, 92, 0.1), transparent 60%);
+  @apply bg-night-950 text-white antialiased;
+  background-image: radial-gradient(1100px 520px at 85% -12%, rgba(201, 122, 30, 0.13), transparent 62%),
+    radial-gradient(900px 480px at -10% 8%, rgba(14, 107, 101, 0.09), transparent 60%);
   background-attachment: fixed;
 }
 
+/* Grain: a faint paper texture so large surfaces never look flat. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+main, article { position: relative; z-index: 1; }
+
+h1, h2, .display {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+body.font-arabic h1, body.font-arabic h2, body.font-arabic .display {
+  font-family: var(--font-arabic), sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+p, li { text-wrap: pretty; }
+
 @layer components {
   .card {
-    @apply rounded-2xl border border-night-700 bg-night-900/80 p-5 shadow-lg shadow-black/20 backdrop-blur;
+    @apply rounded-3xl border border-night-700 bg-night-900 p-5 shadow-soft;
   }
   .label {
-    @apply text-xs font-medium uppercase tracking-wider text-slate-400;
+    @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500;
   }
   .modelled {
-    @apply inline-flex items-center rounded-full border border-sand-500/40 bg-sand-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sand-300;
+    @apply inline-flex items-center rounded-full border border-sand-400/50 bg-sand-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sand-300;
   }
   .btn {
-    @apply rounded-lg border border-night-600 bg-night-800 px-3 py-1.5 text-sm text-slate-200 transition hover:border-water-500 hover:text-white disabled:opacity-50;
-  }
-  .input {
-    @apply w-full rounded-xl border border-night-600 bg-night-950/60 px-4 py-3 text-base text-white placeholder:text-slate-500 outline-none transition focus:border-water-400 focus:ring-2 focus:ring-water-500/30;
+    @apply rounded-full border border-night-600 bg-night-900 px-4 py-1.5 text-sm text-slate-200 transition hover:border-water-500 hover:text-water-500 disabled:opacity-50;
   }
   .btn-active {
-    @apply border-water-500 bg-water-600/20 text-white;
+    @apply border-water-500 bg-water-500 text-night-950 hover:text-night-950;
+  }
+  .input {
+    @apply w-full rounded-xl border border-night-600 bg-night-900 px-4 py-3 text-base text-white placeholder:text-slate-500 outline-none transition focus:border-water-500 focus:ring-2 focus:ring-water-500/20;
   }
 }
 
-/* Recharts tooltip in dark mode */
-.recharts-default-tooltip {
-  @apply !rounded-lg !border-night-600 !bg-night-900 !text-sm;
-}
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }
+.rise-2 { animation-delay: .08s; } .rise-3 { animation-delay: .16s; } .rise-4 { animation-delay: .24s; }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
 
-/* Print: only the report (PrintReport) is visible, black on white. */
+.recharts-default-tooltip { @apply !rounded-xl !border-night-600 !bg-night-900 !text-sm; }
+
 @media print {
-  @page {
-    size: A4;
-    margin: 14mm;
-  }
-  body {
-    background: #fff !important;
-    background-image: none !important;
-    color: #000 !important;
-  }
+  @page { size: A4; margin: 14mm; }
+  body { background: #fff !important; background-image: none !important; color: #000 !important; }
+  body::before { display: none; }
 }

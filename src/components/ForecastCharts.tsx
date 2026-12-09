@@ -70,7 +70,7 @@ export function YieldChart({ data }: { data: ApiForecast }) {
         <div className="flex items-center gap-3 text-xs text-slate-400">
           <Legend swatch={C.series1} label={t("chartScheduled")} />
           <Legend swatch={C.neutral} dashed label={t("chartPotential")} />
-          <Legend swatch="rgba(127,224,214,0.35)" label={t("chartWindow")} />
+          <Legend swatch="rgba(14,107,101,0.25)" label={t("chartWindow")} />
           <Modelled />
         </div>
       }
